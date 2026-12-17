@@ -41,7 +41,27 @@ deployment:
   # To have DNS options set along with hostNetwork, you have to specify DNS policy
   # explicitly to 'ClusterFirstWithHostNet'.
   dnsPolicy: ClusterFirst
-  # Set rollout strategy for deployment.
+  # With at most one replica and election off, an empty strategy uses Recreate to avoid
+  # overlapping workers during a rollout. An unreachable node can delay the old pod's
+  # termination and hold up its replacement. Once the old worker stops, reconciliation
+  # pauses until the new worker starts, even if an image pull or scheduling fails.
+  # With election on or multiple replicas, the chart sets RollingUpdate with both budgets
+  # at 25%. To opt out of Recreate, set type to RollingUpdate. Also set both budgets if
+  # you plan to switch back using server-side apply.
+  # Client-side releases (Helm 3 or Helm 4) need no apply flags. They can upgrade before
+  # a handoff to another manager.
+  # If a Helm 4 release already uses server-side apply and Kubernetes supplied its rolling
+  # defaults, it can switch to Recreate with --server-side=false. Use --server-side=true
+  # on the following upgrade to resume server-side apply.
+  # To use server-side apply throughout, explicitly sync the installed chart with its live
+  # type and both rollingUpdate budgets. Matching values can have multiple owners. Check
+  # every Deployment managedFields entry, including Update entries. If this manager's Apply
+  # entry owns all three fields and no other entry owns any of them, upgrade to this chart
+  # and drop the override in that same sync with this manager.
+  # If another manager (such as Helm 3) owns the stock 25% budgets at one replica, first
+  # apply RollingUpdate with maxSurge: 1 and maxUnavailable: 0 on the installed chart.
+  # Then upgrade and drop the override in the same sync. The incoming manager must take
+  # ownership of the changed fields on both applies. Review conflicts before forcing them.
   # See: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy
   strategy: {}
   extraVolumes: []
